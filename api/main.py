@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from file_handler import get_file_info, delete_file
-from convert import convert_to_video
+from convert import convert_to_video, convert_to_audio
 
 class Video(BaseModel):
     name: str
@@ -11,6 +11,13 @@ class Video(BaseModel):
     resolution: str
     frame_rate: str
     encoding_preset: str
+
+class Audio(BaseModel):
+    name: str
+    out_format: str
+    bitrate: int
+    sample_rate: int
+    channel: int
 
 app = FastAPI()
 
@@ -33,3 +40,7 @@ async def del_file(file_name: str):
 @app.post("/convert_video")
 async def conv_vid(data: Video):
     return await convert_to_video(data)
+
+@app.post("/convert_audio")
+async def conv_aud(data: Audio):
+    return await convert_to_audio(data)

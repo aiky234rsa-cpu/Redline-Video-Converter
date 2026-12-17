@@ -21,6 +21,23 @@ FORMAT_SETTINGS_VID = {
 allowed_formats_vid = list(FORMAT_SETTINGS_VID)
 allowed_presets_vid = ["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"]
 
+FORMAT_SETTINGS_AUD = {
+    "mp3":  {"acodec": "libmp3lame", "rate_mode": "bitrate", "max_rate": 48000, "max_channels": 2, "extra": []},
+    "wav":  {"acodec": "pcm_s16le",  "rate_mode": None,      "max_rate": 96000, "max_channels": 6, "extra": []},
+    "ogg":  {"acodec": "libvorbis",  "rate_mode": "quality",  "max_rate": 96000, "max_channels": 6, "extra": []},
+    "m4a":  {"acodec": "aac",        "rate_mode": "bitrate",  "max_rate": 96000, "max_channels": 6, "extra": []},
+    "aac":  {"acodec": "aac",        "rate_mode": "bitrate",  "max_rate": 96000, "max_channels": 6, "extra": []},
+    "flac": {"acodec": "flac",       "rate_mode": None,      "max_rate": 96000, "max_channels": 6, "extra": []},
+}
+
+VORBIS_QUALITY = {64: 0, 96: 2, 128: 4, 160: 5, 192: 6, 256: 8}
+
+allowed_formats_aud = list(FORMAT_SETTINGS_AUD)
+allowed_bitrates_aud = [64, 96, 128, 160, 192, 256]
+allowed_sample_rates_aud = [22050, 32000, 44100, 48000, 96000]
+allowed_channels_aud = [0, 1, 2, 6]
+
+
 def run_video_conversion(query,inp,outp):
     result = subprocess.run(query, capture_output=True, text=True, timeout=3600)
 
@@ -38,6 +55,27 @@ def run_video_conversion(query,inp,outp):
     return FileResponse(
         path=file_path,
         filename=outp.name,  
+        media_type="application/octet-stream",
+        background=BackgroundTask(outp.unlink),
+    )
+
+def run_audio_conversion(query,inp,outp):
+    result = subprocess.run(query, capture_output=True, text=True, timeout=3600)
+
+    if result.returncode != 0:
+        print(result.stderr[-2000:])
+        raise ValueError("Could not convert file!")
+
+    inp.unlink()
+
+    file_path = outp.resolve()
+
+    if output_folder.resolve() not in file_path.parents or not file_path.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+
+    return FileResponse(
+        path=file_path,
+        filename=outp.name,
         media_type="application/octet-stream",
         background=BackgroundTask(outp.unlink),
     )
@@ -113,4 +151,55 @@ async def convert_to_video(data):
         raise HTTPException(
             status_code=422,
             detail="Could not read file info (unsupported or corrupt file)"
+        )
+
+async def convert_to_audio(data):
+    if data.out_format not in allowed_formats_aud:
+        raise HTTPException(status_code=422, detail="Unsupported output format")
+
+    if data.bitrate not in allowed_bitrates_aud:
+        raise HTTPException(status_code=422, detail="Invalid audio bitrate")
+
+    if data.sample_rate not in allowed_sample_rates_aud:
+        raise HTTPException(status_code=422, detail="Invalid sample rate")
+
+    if data.channel not in allowed_channels_aud:
+        raise HTTPException(status_code=422, detail="Invalid audio channel")
+
+    input = input_folder / Path(data.name).name
+    output = output_folder / Path(data.name).with_suffix(f".{data.out_format}").name
+
+    if not input.is_file():
+        raise HTTPException(status_code=404, detail="Input file not found")
+
+    output_folder.mkdir(parents=True, exist_ok=True)
+
+    settings = FORMAT_SETTINGS_AUD[data.out_format]
+
+    codec_args = ["-vn", "-c:a", settings["acodec"]]
+    if settings["rate_mode"] == "bitrate":
+        codec_args += ["-b:a", f"{data.bitrate}k"]
+    elif settings["rate_mode"] == "quality":
+        codec_args += ["-q:a", str(VORBIS_QUALITY[data.bitrate])]
+
+    codec_args += ["-ar", str(min(data.sample_rate, settings["max_rate"]))]
+
+    if data.channel != 0:
+        codec_args += ["-ac", str(min(data.channel, settings["max_channels"]))]
+
+    codec_args += settings["extra"]
+
+    query = ["ffmpeg", "-y", "-i", str(input)] + codec_args + [str(output)]
+
+    try:
+        info = await asyncio.to_thread(run_audio_conversion, query, input, output)
+        return info
+    except FileNotFoundError:
+        raise HTTPException(status_code=500, detail="ffmpeg is not installed")
+    except subprocess.TimeoutExpired:
+        raise HTTPException(status_code=504, detail="Conversion timed out")
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail="Could not convert file (unsupported or corrupt file, or it has no audio)"
         )

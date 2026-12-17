@@ -203,6 +203,55 @@ function Converter() {
         }
     }
 
+    async function convertToAudio(event) {
+        event.preventDefault();
+
+        if (!file || !uploaded || converting) return;
+
+        setConverting(true);
+
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/convert_audio`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: fileInfo["filename"],
+                    out_format: outputFormat.toLowerCase().trim(),
+                    bitrate: Number(bitrate),
+                    sample_rate: Number(sampleRate),
+                    channel: Number(audioChannel),
+                }),
+            });
+
+            if (!response.ok) {
+                const err = await response.json().catch(() => null);
+                throw new Error(err?.detail ?? "Conversion failed");
+            }
+
+            const disposition = response.headers.get("Content-Disposition");
+            const match = disposition?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+            const downloadName = match
+                ? decodeURIComponent(match[1])
+                : `converted.${outputFormat.toLowerCase().trim()}`;
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = downloadName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setConverting(false);
+        }
+    }
+
     return (
         <>
             <Navbar />
@@ -496,7 +545,7 @@ function Converter() {
                                 </button>
                             </form>
                         ) : output == "Audio" && (
-                            <form>
+                            <form onSubmit={convertToAudio}>
                                 <h5 className="r-white">1.Audio codec</h5>
                                 <div className="row g-2">
                                     <div className="col-4">
@@ -560,7 +609,7 @@ function Converter() {
                                     <input type="radio" name="srate" value="44100" checked={sampleRate == "44100"} onChange={(e) => setSampleRate(e.target.value)} /> 44100 Hz
                                 </label>
                                 <label className="radio r-white">
-                                    <input type="radio" name="srate" value="44800" checked={sampleRate == "44800"} onChange={(e) => setSampleRate(e.target.value)} /> 44800 Hz
+                                    <input type="radio" name="srate" value="48000" checked={sampleRate == "48000"} onChange={(e) => setSampleRate(e.target.value)} /> 44800 Hz
                                 </label>
                                 <label className="radio r-white">
                                     <input type="radio" name="srate" value="96000" checked={sampleRate == "96000"} onChange={(e) => setSampleRate(e.target.value)} /> 96000 Hz
@@ -578,7 +627,13 @@ function Converter() {
                                 <label className="radio r-white">
                                     <input type="radio" name="channel" value="6" checked={audioChannel == "6"} onChange={(e) => setAudioChannel(e.target.value)} /> 5.1 Surround
                                 </label>
-                                <button type="submit" disabled={!uploaded || converting} className="r-btn w-100 mt-4"><i className="bi bi-arrow-repeat"></i> Start Conversion</button>
+                                <button type="submit" disabled={!uploaded || converting} className="r-btn w-100 mt-4">
+                                    {converting ? (
+                                        <>Converting</>
+                                    ) : (
+                                        <><i className="bi bi-arrow-repeat"></i> Start Conversion</>
+                                    )}
+                                </button>
                             </form>
                         )}
                     </div>
