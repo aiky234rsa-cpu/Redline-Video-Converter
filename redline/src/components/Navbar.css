@@ -1,0 +1,81 @@
+.logo {
+    color: var(--r-white);
+    font-family: "Sora", sans-serif;
+    transition: 0.3s ease;
+}
+
+.logo:hover {
+    color: var(--r-red);
+    text-shadow: 
+        0 0 5px var(--r-glow-red),
+        0 0 5px var(--r-glow-red),
+        0 0 5px var(--r-glow-red);
+}
+
+.navbar {
+    padding: 18px 0;
+}
+
+.nv-link {
+    color: var(--r-white);
+    transition: color 0.3s ease;
+}
+
+.nv-link span {
+    position: relative;
+}
+
+.nv-link span::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 2px;
+    left: 0;
+    bottom: -7px;
+    background: var(--r-red);
+    box-shadow: 0 0 8px var(--r-glow-red);
+    transition: width 0.3s ease;
+}
+
+.nv-link:hover {
+    color: var(--r-red);
+}
+
+.nv-link:hover span::after {
+    width: 100%;
+}
+
+.nv-link-select {
+    color: var(--r-glow-red);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.nv-link-select span {
+    position: relative;
+}
+
+.nv-link-select span::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 2px;
+    left: 0;
+    bottom: -7px;
+    background: var(--r-white);
+    transition: width 0.3s ease;
+}
+
+.nv-link-select:hover {
+    color: var(--r-white);
+}
+
+.nv-link-select:hover span::after {
+    width: 100%;
+}
+
+@media (max-width: 991.98px) {
+    .navbar {
+        padding: 14px 0;
+    }
+}
