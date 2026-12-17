@@ -9,7 +9,7 @@ import asyncio
 input_folder = Path("uploads")
 output_folder = Path("output")
 
-FORMAT_SETTINGS = {
+FORMAT_SETTINGS_VID = {
     "mp4": {"vcodec": "libx264", "acodec": "aac", "preset": True,  "extra": ["-movflags", "+faststart"]},
     "mkv": {"vcodec": "libx264", "acodec": "aac", "preset": True,  "extra": []},
     "mov": {"vcodec": "libx264", "acodec": "aac", "preset": True,  "extra": []},
@@ -18,8 +18,8 @@ FORMAT_SETTINGS = {
     "webm": {"vcodec": "libvpx-vp9","acodec": "libopus","preset": False,"extra": ["-crf", "32", "-b:v", "0", "-row-mt", "1", "-cpu-used", "4", "-deadline", "good"]},
 }
 
-allowed_formats = list(FORMAT_SETTINGS)
-allowed_presets = ["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"]
+allowed_formats_vid = list(FORMAT_SETTINGS_VID)
+allowed_presets_vid = ["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"]
 
 def run_video_conversion(query,inp,outp):
     result = subprocess.run(query, capture_output=True, text=True, timeout=3600)
@@ -44,10 +44,10 @@ def run_video_conversion(query,inp,outp):
 
 
 async def convert_to_video(data):
-    if data.out_format not in allowed_formats:
+    if data.out_format not in allowed_formats_vid:
         raise HTTPException(status_code=422, detail="Unsupported output format")
 
-    if data.encoding_preset not in allowed_presets:
+    if data.encoding_preset not in allowed_presets_vid:
         raise HTTPException(status_code=422, detail="Invalid encoding preset")
 
     input = input_folder / Path(data.name).name
@@ -93,7 +93,7 @@ async def convert_to_video(data):
     if filters:
         vf = ["-vf", ",".join(filters)]
 
-    settings = FORMAT_SETTINGS[data.out_format]
+    settings = FORMAT_SETTINGS_VID[data.out_format]
 
     codec_args = ["-c:v", settings["vcodec"]]
     if settings["preset"]:
