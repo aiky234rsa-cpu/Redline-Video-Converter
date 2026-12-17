@@ -196,6 +196,9 @@ function Converter() {
             a.remove();
 
             window.URL.revokeObjectURL(url);
+
+            setFile(null);
+            setUploaded(false);
         } catch (error) {
             console.error(error);
         } finally {
@@ -245,6 +248,9 @@ function Converter() {
             a.remove();
 
             window.URL.revokeObjectURL(url);
+
+            setFile(null);
+            setUploaded(false);
         } catch (error) {
             console.error(error);
         } finally {
