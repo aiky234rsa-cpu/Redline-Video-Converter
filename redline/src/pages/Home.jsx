@@ -16,23 +16,7 @@ function Home() {
                             <h6 className="r-glow-red">VIDEO CONVERTER / 001</h6>
                             <h1 className="my-2 r-white">Convert medias. <span className="r-red">Your way.</span></h1>
                             <p className="r-light-grey">Fast, simple and reliable video and audio conversion. Change formats without complicated software.</p>
-                            <div className="r-grey-bg rounded-4 p-3" style={{ border: "2px solid var(--r-glow-red)" }}>
-                                <div className="text-center">
-                                    <h1 className="r-red"><i className="bi bi-cloud-upload"></i></h1>
-                                    <h5 className="r-white">Drop your file here here</h5>
-                                    <p className="r-light-grey">or browse files from your device</p>
-                                    <button className="r-btn"><i className="bi bi-file-earmark-play"></i> Choose File</button>
-                                </div>
-                                <hr className="my-3 r-white" />
-                                <div className="d-flex justify-content-between">
-                                    <p className="r-light-grey">Formats</p>
-                                    <p className="r-white">MP4, MKV, MP3, etc...</p>
-                                </div>
-                                <div className="d-flex justify-content-between">
-                                    <p className="r-light-grey mb-0">Maximum file size</p>
-                                    <p className="r-white mb-0">500 MB</p>
-                                </div>
-                            </div>
+                            <a href="/converter"><button className="r-btn"><i className="bi bi-arrow-repeat"></i> Start Converting</button></a>
                         </div>
                     </div>
                 </section>

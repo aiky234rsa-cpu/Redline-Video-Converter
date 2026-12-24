@@ -38,6 +38,10 @@ allowed_sample_rates_aud = [22050, 32000, 44100, 48000, 96000]
 allowed_channels_aud = [0, 1, 2, 6]
 
 
+def ensure_folders():
+    input_folder.mkdir(parents=True, exist_ok=True)
+    output_folder.mkdir(parents=True, exist_ok=True)
+
 def run_video_conversion(query,inp,outp):
     result = subprocess.run(query, capture_output=True, text=True, timeout=3600)
 
@@ -82,6 +86,8 @@ def run_audio_conversion(query,inp,outp):
 
 
 async def convert_to_video(data):
+    ensure_folders()
+
     if data.out_format not in allowed_formats_vid:
         raise HTTPException(status_code=422, detail="Unsupported output format")
 
@@ -154,6 +160,8 @@ async def convert_to_video(data):
         )
 
 async def convert_to_audio(data):
+    ensure_folders()
+
     if data.out_format not in allowed_formats_aud:
         raise HTTPException(status_code=422, detail="Unsupported output format")
 
@@ -171,8 +179,6 @@ async def convert_to_audio(data):
 
     if not input.is_file():
         raise HTTPException(status_code=404, detail="Input file not found")
-
-    output_folder.mkdir(parents=True, exist_ok=True)
 
     settings = FORMAT_SETTINGS_AUD[data.out_format]
 
